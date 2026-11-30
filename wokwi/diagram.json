@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "author": "Bixie",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-pi-pico-w", "id": "pico", "top": 10, "left": 0, "attrs": { "env": "micropython-20241129-v1.24.1" } },
+    { "type": "board-ssd1306", "id": "oled", "top": -170, "left": 160, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "a", "top": 250, "left": -40, "attrs": { "color": "green", "label": "A MOVER", "key": "A", "bounce": "0" } },
+    { "type": "wokwi-pushbutton", "id": "b", "top": 250, "left": 80, "attrs": { "color": "blue", "label": "B OK", "key": "B", "bounce": "0" } },
+    { "type": "wokwi-pushbutton", "id": "c", "top": 250, "left": 200, "attrs": { "color": "red", "label": "C VOLVER", "key": "C", "bounce": "0" } },
+    { "type": "wokwi-buzzer", "id": "buzzer", "top": -130, "left": -130, "attrs": { "volume": "0.3" } }
+  ],
+  "connections": [
+    [ "pico:GP0", "oled:SDA", "green", [] ],
+    [ "pico:GP1", "oled:SCL", "blue", [] ],
+    [ "pico:3V3", "oled:VCC", "red", [] ],
+    [ "pico:GND.1", "oled:GND", "black", [] ],
+    [ "pico:GP2", "a:1.l", "green", [] ],
+    [ "pico:GP3", "b:1.l", "blue", [] ],
+    [ "pico:GP4", "c:1.l", "yellow", [] ],
+    [ "pico:GND.2", "a:2.l", "black", [] ],
+    [ "pico:GND.2", "b:2.l", "black", [] ],
+    [ "pico:GND.2", "c:2.l", "black", [] ],
+    [ "pico:GP15", "buzzer:2", "purple", [] ],
+    [ "pico:GND.4", "buzzer:1", "black", [] ]
+  ],
+  "dependencies": {}
+}

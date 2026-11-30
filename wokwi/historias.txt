@@ -1,0 +1,69 @@
+# Bixie combina una pieza de cada tipo. Guarda este archivo como UTF-8.
+inicio|Una mañana Tilo se subió a mi mochila y salimos a pasear
+inicio|Dejó de llover y salí a chapotear con Tilo
+inicio|Llevaba mi libreta nueva y Tilo iba dando saltitos a mi lado
+inicio|Tilo y yo salimos a buscar la piedra más pequeña del valle
+inicio|Guardé una galleta en la mochila y Tilo decidió acompañarme
+lugar|un barranco de capas rojas y blancas
+lugar|un arroyo que dejaba cantos entre las raíces
+lugar|un cerro lleno de grietas y vetas claras
+lugar|una playa donde las olas movían piedras del tamaño de una nuez
+lugar|una ladera oscura justo después de la lluvia
+lugar|un sendero del Valle del Calcetín con grava bajo las hojas
+hallazgo|una piedrita con cristales que brillaban al girarla
+hallazgo|un guijarro tan redondo que cabía justo en mi puño
+hallazgo|un fragmento con granos de dos colores
+hallazgo|un trozo de roca con la marca de una concha
+hallazgo|una piedra cruzada por una veta blanca
+hallazgo|un fragmento oscuro lleno de agujeritos
+reto|Tilo hizo como si la lupa fuera un espejo. Me dio tanta risa que tuve que sentarme
+reto|El viento se llevó mi gorra. Tilo se posó encima y la encontramos juntos
+reto|Me senté para mirar de cerca y oí crujir algo. Era la galleta de mi bolsillo
+reto|Tilo le cantó a nuestro hallazgo. Dijo que era su manera de darle las buenas tardes
+reto|Quise dibujar el hallazgo, pero Tilo dejó su huella en la libreta. La dejé como firma
+reto|Yo andaba tan distraído con la lupa que Tilo tuvo que avisarme de que tenía la gorra al revés
+final|Al volver guardé un poquito de galleta para Tilo
+final|Volví a casa con ganas de contártelo
+final|Le enseñé a Tilo mi dibujo antes de guardarlo
+final|De camino a casa inventamos una canción sobre nuestro paseo
+final|Al terminar nos sentamos un rato a ver pasar las nubes
+juntos|Me encantó descubrirlo contigo
+juntos|Tilo quiso posar como si fuera parte del hallazgo
+juntos|Nos ganamos una pausa para compartir la galleta
+juntos|Puse una estrellita en mi libreta para acordarme de nuestro paseo
+juntos|Fue bonito que tú eligieras el camino
+inicio|Una tarde Tilo encontró un mapa doblado en el bolsillo de mi mochila
+inicio|El sol acababa de salir y mi lupa tenía ganas de una aventura
+inicio|Tilo y yo seguimos una fila de hojitas hasta el comienzo del sendero
+inicio|Preparé dos miguitas de galleta y abrí mi libreta por una página nueva
+inicio|Después de una siesta, Tilo me invitó a descubrir un rincón tranquilo
+inicio|Una nube con forma de piedra nos dio la idea de salir a explorar
+lugar|un camino de grava cerca de un puente pequeño
+lugar|un rincón del bosque donde el agua había dejado arena
+lugar|una colina con piedras claras entre la hierba
+lugar|un sendero con pequeñas capas visibles junto al camino
+lugar|una curva del arroyo bajo la sombra de un árbol
+lugar|un claro donde el viento había reunido granos de arena
+hallazgo|un canto gris con una línea blanca que lo atravesaba
+hallazgo|una piedra pequeña con una superficie suave y otra rugosa
+hallazgo|un guijarro moteado con granos claros y oscuros
+hallazgo|una roca con bandas finas como las páginas de un libro
+hallazgo|un cristal diminuto que asomaba entre otros granos
+hallazgo|una piedrita que parecía cambiar de brillo al girarla
+reto|Tilo quiso llevar la lupa, pero la correa era más larga que sus patitas
+reto|Una ráfaga pasó las páginas de mi libreta y tuvimos que encontrar el dibujo
+reto|La piedra parecía una galleta hasta que Tilo me recordó mirar con atención
+reto|Me equivoqué al contar los granos y Tilo pidió empezar otra vez
+reto|Una hoja cayó justo sobre el dibujo y decidimos usarla como separador
+reto|Tilo confundió mi lápiz con una ramita y lo devolvió muy orgulloso
+final|Guardé el dibujo y dejamos la piedra donde la habíamos encontrado
+final|Volvimos contando cuántos tonos distintos habíamos visto
+final|Tilo y yo hicimos una pausa antes de regresar a casa
+final|Al llegar anoté una pequeña estrella junto a la fecha
+final|Compartimos la merienda y elegimos un nuevo camino para otro día
+final|Antes de volver miramos una vez más el lugar de nuestro hallazgo
+juntos|Los dos encontramos una pista diferente y la anotamos
+juntos|Tilo y yo comparamos el dibujo con el recuerdo
+juntos|Elegiste un camino precioso para mirar con calma
+juntos|Nos sentamos juntos a observar los detalles
+juntos|Tilo celebró el hallazgo con un saltito

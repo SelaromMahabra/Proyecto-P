@@ -1,0 +1,2 @@
+# Herramienta para usar Bixie por USB desde el PC.
+mpremote==1.29.0
