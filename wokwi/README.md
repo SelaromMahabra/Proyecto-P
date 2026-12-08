@@ -64,7 +64,7 @@ print('RAM libre ahora:', gc.mem_free(), 'bytes')
 
 El almacenamiento libre depende del firmware, el sistema de archivos y las partidas existentes. La RAM libre cambia mientras se ejecuta Bixie; medirla desde la consola no sustituye probar el programa completo en la placa.
 
-Los dibujos originales de gema, eclosionada, larva y polilla se convirtieron a texto en `sprites.py`, así que no es necesario subir imágenes binarias. Las notas de Zaid se pueden editar en `notas_zaid.txt`; las frases de las acciones están en `acciones.py`.
+Los dibujos originales de gema, eclosionada, larva y polilla serena se convirtieron a texto en `sprites.py`; las polillas luminosa y nocturna están convertidas en `oled.py`. El dibujo luminoso procede de `bixita_PolillaSerena.png`, cuyo nombre original se conservó. No es necesario subir imágenes binarias. Las notas de Zaid se pueden editar en `notas_zaid.txt`; las frases de las acciones están en `acciones.py`.
 
 ## Probar la Pico con controles por USB
 

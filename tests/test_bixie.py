@@ -12,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "wokwi"))
 import mascota
 import oled
+import sprites
 
 
 class PantallaTests(unittest.TestCase):
@@ -29,6 +30,39 @@ class PantallaTests(unittest.TestCase):
                 for columna in range(x, x + max(0, ancho)):
                     esperado.pixel(columna, fila, color)
             self.assertEqual(real.bits, esperado.bits, (x, y, ancho, alto, color))
+
+    def test_formas_adultas_muestran_el_dibujo_correspondiente(self):
+        raiz = Path(__file__).resolve().parents[1]
+        machine = types.ModuleType("machine")
+        for nombre in ("Pin", "I2C", "PWM", "RTC"):
+            setattr(machine, nombre, object)
+        with mock.patch.dict(sys.modules, {"machine": machine}):
+            for archivo in (raiz / "wokwi" / "main.py", raiz / "sd" / "simulador.py"):
+                spec = importlib.util.spec_from_file_location("prueba_formas", archivo)
+                modulo = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(modulo)
+                vista = modulo.Simulador.__new__(modulo.Simulador)
+                vista.estado_pantalla = "normal"
+                vista.error_inicio = vista.editor = vista.editor_reloj = None
+                vista.paginas, vista.vista_estado = [], None
+                vista.fase, vista.parpadeo_hasta = 0, None
+                vista.pedido_visible = lambda: None
+                vista.figuras = (None, None, None, None, None, oled.POLILLA_LUMINOSA)
+                vista.polilla_serena = sprites.POLILLA
+                vista.polilla_nocturna = oled.POLILLA_NOCTURNA
+                vista.bixie = types.SimpleNamespace(
+                    muerta=False, etapa=5, forma="", juego=None, submenu=None,
+                    segundos_eclosion=lambda: 0,
+                    opciones_actuales=lambda: ([('Jugar', '/jugar')], 0),
+                )
+                with mock.patch.object(modulo.oled, "casa") as casa, \
+                        mock.patch.object(modulo.time, "ticks_ms", return_value=0, create=True):
+                    for forma, dibujo in (("luminosa", oled.POLILLA_LUMINOSA),
+                                          ("serena", sprites.POLILLA),
+                                          ("nocturna", oled.POLILLA_NOCTURNA)):
+                        vista.bixie.forma = forma
+                        vista.cuadro()
+                        self.assertIs(casa.call_args.args[2], dibujo)
 
 
 class DialogoTests(unittest.TestCase):

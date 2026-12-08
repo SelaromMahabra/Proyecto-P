@@ -368,12 +368,12 @@ class Simulador:
         acciones, seleccion = self.bixie.opciones_actuales()
         nombre = acciones[seleccion][0]
         figuras = (sprites.GEMA, sprites.ECLOSIONADA, sprites.LARVA,
-                   oled.JUVENIL_CLARA, oled.CAPULLO_NUEVO, sprites.POLILLA)
+                   oled.JUVENIL_CLARA, oled.CAPULLO_NUEVO, oled.POLILLA_LUMINOSA)
         figura = figuras[etapa]
         if etapa == 3 and self.bixie.ruta == "sombra":
             figura = oled.JUVENIL_SOMBRA
         elif etapa == 5 and self.bixie.forma == "serena":
-            figura = oled.POLILLA_SERENA
+            figura = sprites.POLILLA
         elif etapa == 5 and self.bixie.forma == "nocturna":
             figura = oled.POLILLA_NOCTURNA
         if self.bixie.juego:

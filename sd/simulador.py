@@ -228,8 +228,13 @@ class Simulador:
             for i, (archivo, respaldo) in enumerate(zip(ARCHIVOS_SPRITES,
                                                        (oled.CAPULLO, oled.ECLOSION, oled.CAPULLO, oled.POLILLA)))
         )
+        self.polilla_serena = figuras_originales[3]
+        self.polilla_luminosa = cargar_sprite(raiz, carpeta_sprites / "bixita_PolillaSerena.png",
+                                              oled.POLILLA_LUMINOSA, 34)
         self.figuras = (figuras_originales[0], figuras_originales[1], figuras_originales[2],
-                        oled.JUVENIL_CLARA, oled.CAPULLO_NUEVO, figuras_originales[3])
+                        oled.JUVENIL_CLARA, oled.CAPULLO_NUEVO, self.polilla_luminosa)
+        self.polilla_nocturna = cargar_sprite(raiz, carpeta_sprites / "bixita_PolillaNocturna.png",
+                                              oled.POLILLA_NOCTURNA, 34)
         self.sonido_activo = sonido and winsound is not None
         self.hilo_sonido = None
         self.fase = 0
@@ -605,9 +610,9 @@ class Simulador:
         if etapa == 3 and self.bixie.ruta == "sombra":
             figura = oled.JUVENIL_SOMBRA
         elif etapa == 5 and self.bixie.forma == "serena":
-            figura = oled.POLILLA_SERENA
+            figura = self.polilla_serena
         elif etapa == 5 and self.bixie.forma == "nocturna":
-            figura = oled.POLILLA_NOCTURNA
+            figura = self.polilla_nocturna
         if self.bixie.juego:
             if self.bixie.tipo_juego == "entrenamiento":
                 return oled.entrenamiento(nombre, self.bixie.objetivo, self.bixie.ronda, self.bixie.aciertos)
