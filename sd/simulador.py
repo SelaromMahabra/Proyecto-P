@@ -48,6 +48,7 @@ RECORDATORIO = 3 * nucleo.HORA_VIDA if nucleo.PRUEBA_WINDOWS else 60 * 60
 DURACION_PARPADEO = 8
 INACTIVIDAD_PANTALLA = 15
 TIEMPO_SALVAPANTALLA = 15
+LECTURA_FINAL = 8
 ARCHIVOS_SPRITES = (
     "bixita_gema.png", "bixita_eclosion.png", "bixita_capullo.png", "bixita_polilla.png",
 )
@@ -394,6 +395,22 @@ class Simulador:
         elif letra == "m":
             self.alternar_sonido()
 
+    def cerrar_dialogo(self):
+        self.paginas = []
+        self.pagina = 0
+        self.bixie.turno("c")
+        if self.apagar_tras_dialogo:
+            self.apagar_tras_dialogo = False
+            if self.bixie.durmiendo:
+                self.estado_pantalla = "apagada"
+
+    def actualizar_dialogo(self, instante):
+        if (self.paginas and self.pagina == len(self.paginas) - 1
+                and not self.bixie.muerta
+                and instante - self.ultima_actividad >= LECTURA_FINAL):
+            self.cerrar_dialogo()
+            self.ultima_actividad = instante
+
     def pulsar(self, boton):
         self.ultima_actividad = time.monotonic()
         if self.bixie is not None and self.estado_pantalla == "apagada":
@@ -468,9 +485,7 @@ class Simulador:
             elif boton == "b" and self.pagina + 1 < len(self.paginas):
                 self.pagina += 1
             else:
-                self.paginas = []
-                self.pagina = 0
-                self.bixie.turno("c")
+                self.cerrar_dialogo()
         elif self.vista_estado is not None:
             if boton == "a":
                 self.vista_estado = (self.vista_estado + 1) % 11
@@ -618,6 +633,7 @@ class Simulador:
         if self.bixie is not None:
             estaba_muerta = self.bixie.muerta
             self.bixie.actualizar()
+            self.actualizar_dialogo(time.monotonic())
             if (self.estado_pantalla == "apagada" and not self.bixie.durmiendo and
                     (self.bixie.pedidos or (not estaba_muerta and self.bixie.muerta))):
                 self.estado_pantalla = "normal"

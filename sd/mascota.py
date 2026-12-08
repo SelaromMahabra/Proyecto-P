@@ -40,7 +40,7 @@ METAS_CUIDADO = (("comer", 20), ("dormir", 30), ("jugar", 40))
 ETAPAS_CON_METAS = (2, 3)  # Larva y juvenil; el capullo se abre con B.
 # Solo la gema y la eclosionada tienen una espera; las etapas posteriores
 # se obtienen por cuidados y el capullo se abre con B.
-DURACION_ETAPA = (0, 2 * HORA_VIDA if PRUEBA_WINDOWS else 100 * 60, 0, 0, 0, 0)
+DURACION_ETAPA = (0, 2 * HORA_VIDA if PRUEBA_WINDOWS else 3 * DIA, 0, 0, 0, 0)
 DURACION_SUENO = 3 * HORA_VIDA
 TOLERANCIA_CUIDADO = 3 * HORA_VIDA
 INTERVALO_POPO = 8 * HORA_VIDA

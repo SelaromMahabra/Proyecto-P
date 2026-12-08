@@ -31,7 +31,7 @@ El reloj mostrado y el reloj del progreso son independientes: cambiar la fecha o
 
 El menú principal tiene **Jugar, Cuidar, Conversar, Estado y Config.**, en ese orden, y el OLED muestra una opción a la vez. Las leyendas **A MOVER**, **B OK** y **C VOLVER** van en la carcasa. Si Bixie necesita algo, aparece un símbolo a su lado en el inicio y **Cuidar** sugiere la acción correspondiente.
 
-En **Estado**, pulsa **A** para recorrer hambre, energía, sueño, ánimo, crecimiento, faltas, disciplina, victorias y los contadores de comidas, siestas y juegos. Los primeros cuatro se muestran de 0 a 100. El sueño se calcula como **100 menos la energía**: cuanto mayor es el número, más sueño tiene. En hambre, un número mayor significa más hambre. Pulsa **B** o **C** para volver al menú principal. En **Conversar** están los cuentos, los datos geológicos y las notas de Zaid, cada uno en su propia opción. Escuchar un cuento sube 12 puntos su felicidad y escuchar un dato de piedras sube 8. Los textos se muestran por páginas. **B** avanza y cierra la última, y **C** sale de la lectura. Al cerrar el mensaje de una acción terminada, Bixie vuelve al menú principal.
+En **Estado**, pulsa **A** para recorrer hambre, energía, sueño, ánimo, crecimiento, faltas, disciplina, victorias y los contadores de comidas, siestas y juegos. Los primeros cuatro se muestran de 0 a 100. El sueño se calcula como **100 menos la energía**: cuanto mayor es el número, más sueño tiene. En hambre, un número mayor significa más hambre. Pulsa **B** o **C** para volver al menú principal. En **Conversar** están los cuentos, los datos geológicos y las notas de Zaid, cada uno en su propia opción. Escuchar un cuento sube 12 puntos su felicidad y escuchar un dato de piedras sube 8. Los textos se muestran por páginas. **A** o **B** avanza, y **C** sale de la lectura. La última página se cierra sola después de 8 segundos sin pulsar botones; **B** también permite cerrarla antes. Al cerrar el mensaje de una acción terminada, Bixie vuelve al menú principal.
 
 En **Jugar → Aventura**, elige primero el destino y después si prefieres observar con la lupa o buscar pistas. En **Jugar → Entrenar**, hay tres rondas: cuando el rival muestra **GOLPE**, elige **DEFENSA**; cuando muestra **CUBRE**, elige **ATAQUE**. Usa A para elegir, B para confirmar y C para cancelar. Dos o tres aciertos cuentan como una victoria. En CMD, `/menú` muestra las opciones entre corchetes.
 
@@ -46,7 +46,7 @@ Bixie conserva sus diseños de **gema**, **eclosionada** y **larva con forma de 
 | Etapa | Requisito | Resultado |
 | --- | --- | --- |
 | Gema | 5 minutos | Eclosionada |
-| Eclosionada | 1 hora y 40 minutos | Larva con el capullo original |
+| Eclosionada | 3 días | Larva con el capullo original |
 | Larva | Las tres metas de cuidado | Juvenil clara o sombra según disciplina y faltas |
 | Juvenil | Las tres metas de cuidado de esa etapa | Nuevo capullo; aquí se fija la forma adulta |
 | Capullo | Pulsa B | Polilla adulta, sin esperar un plazo |

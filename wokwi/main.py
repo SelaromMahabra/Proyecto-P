@@ -1,5 +1,7 @@
 """Bixie en Wokwi: Pico W, OLED, tres botones y buzzer, sin microSD."""
 import time
+import select
+import sys
 from machine import Pin, I2C, PWM, RTC
 import mascota
 import oled
@@ -25,6 +27,8 @@ RECORDATORIO_MS = 3_600_000
 PARPADEO_MS = 8_000
 PAUSA_NOTAS_MS = 240
 PAUSA_AVISOS_MS = 2_000
+LECTURA_FINAL_MS = 8_000
+MAX_TECLAS_POR_CICLO = 8
 
 
 def dias_mes(ano, mes):
@@ -115,6 +119,8 @@ class Simulador:
         self.botones = [(letra, Pin(pin, Pin.IN, Pin.PULL_UP))
                         for letra, pin in (("a", 2), ("b", 3), ("c", 4))]
         self.estados = {letra: [False, None] for letra, _ in self.botones}
+        self.consola = select.poll()
+        self.consola.register(sys.stdin, select.POLLIN)
         self.buzzer = PWM(Pin(15))
         self.buzzer.duty_u16(0)
         self.sonido = ()
@@ -140,7 +146,7 @@ class Simulador:
         self.parpadeo_hasta = None
         self.ultimo_dibujo = time.ticks_ms()
         self.actualizar_pantalla()
-        print("A: subir/mover, B: confirmar, C: bajar/volver.")
+        print("Consola USB o botones: A subir/mover, B confirmar, C bajar/volver.")
 
     def comando(self, valor):
         self.i2c.writeto(0x3c, bytes((0x80, valor)))
@@ -173,6 +179,21 @@ class Simulador:
                 self.buzzer.duty_u16(16000)
                 self.fin_nota = time.ticks_add(ahora, duracion)
                 self.inicio_nota = None
+
+    def cerrar_dialogo(self):
+        self.paginas, self.pagina = [], 0
+        self.bixie.turno("c")
+        if self.apagar_tras_dialogo:
+            self.apagar_tras_dialogo = False
+            if self.bixie.durmiendo:
+                self.estado_pantalla = "apagada"
+
+    def actualizar_dialogo(self, ahora):
+        if (self.paginas and self.pagina == len(self.paginas) - 1
+                and not self.bixie.muerta
+                and time.ticks_diff(ahora, self.ultima_actividad) >= LECTURA_FINAL_MS):
+            self.cerrar_dialogo()
+            self.ultima_actividad = ahora
 
     def pulsar(self, boton):
         self.ultima_actividad = time.ticks_ms()
@@ -241,8 +262,7 @@ class Simulador:
             elif boton == "b" and self.pagina + 1 < len(self.paginas):
                 self.pagina += 1
             else:
-                self.paginas, self.pagina = [], 0
-                self.bixie.turno("c")
+                self.cerrar_dialogo()
         elif self.vista_estado is not None:
             if boton == "a":
                 self.vista_estado = (self.vista_estado + 1) % 11
@@ -391,9 +411,20 @@ class Simulador:
         self.i2c.writeto(0x3c, self.transferencia)
         self.bits_previos = pantalla.bits
 
+    def leer_consola(self):
+        # La consulta no bloquea el dibujo, los avisos ni el buzzer.
+        for _ in range(MAX_TECLAS_POR_CICLO):
+            eventos = self.consola.poll(0)
+            if not eventos or not eventos[0][1] & select.POLLIN:
+                return
+            tecla = sys.stdin.read(1).lower()
+            if tecla in ("a", "b", "c"):
+                self.pulsar(tecla)
+
     def ciclo(self):
         ahora = time.ticks_ms()
         self.actualizar_tono(ahora)
+        self.leer_consola()
         for letra, pin in self.botones:
             estado = self.estados[letra]
             lectura = pin.value()
@@ -413,6 +444,7 @@ class Simulador:
         if self.bixie is not None:
             estaba_muerta = self.bixie.muerta
             self.bixie.actualizar()
+            self.actualizar_dialogo(ahora)
             if (self.estado_pantalla == "apagada" and not self.bixie.durmiendo
                     and (self.bixie.pedidos or (not estaba_muerta and self.bixie.muerta))):
                 self.estado_pantalla = "normal"

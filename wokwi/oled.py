@@ -29,6 +29,8 @@ LETRAS = {
 }
 FUENTE = {letra: bytes([int(filas[i:i + 2], 16) for i in range(0, len(filas), 2)])
           for letra, filas in LETRAS.items()}
+# La tabla de texto solo se necesita para construir la fuente binaria.
+del LETRAS
 
 CAPULLO = (
     ".......#####.......",
@@ -223,8 +225,28 @@ class Pantalla:
     def rect(self, x, y, w, h, relleno=False, encendido=True):
         if w <= 0 or h <= 0:
             return
+        if relleno:
+            # El OLED almacena ocho píxeles verticales por byte. Modificar
+            # cada byte una vez evita dibujar cada píxel por separado.
+            izquierda, derecha = max(0, x), min(ANCHO, x + w)
+            arriba, abajo = max(0, y), min(ALTO, y + h)
+            if izquierda >= derecha or arriba >= abajo:
+                return
+            pagina = arriba // 8
+            ultima = (abajo - 1) // 8
+            while pagina <= ultima:
+                inicio = max(arriba, pagina * 8) - pagina * 8
+                fin = min(abajo, pagina * 8 + 8) - pagina * 8
+                mascara = ((1 << (fin - inicio)) - 1) << inicio
+                for columna in range(pagina * ANCHO + izquierda, pagina * ANCHO + derecha):
+                    if encendido:
+                        self.bits[columna] |= mascara
+                    else:
+                        self.bits[columna] &= ~mascara
+                pagina += 1
+            return
         for fila in range(y, y + h):
-            if relleno or fila in (y, y + h - 1):
+            if fila in (y, y + h - 1):
                 self.linea(x, fila, x + w - 1, fila, encendido)
             else:
                 self.pixel(x, fila, encendido)
