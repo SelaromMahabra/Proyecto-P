@@ -34,8 +34,9 @@ class PantallaTests(unittest.TestCase):
     def test_formas_adultas_muestran_el_dibujo_correspondiente(self):
         raiz = Path(__file__).resolve().parents[1]
         machine = types.ModuleType("machine")
-        for nombre in ("Pin", "I2C", "PWM", "RTC"):
+        for nombre in ("Pin", "I2C", "PWM"):
             setattr(machine, nombre, object)
+        machine.RTC = mock.Mock(return_value=mock.Mock())
         with mock.patch.dict(sys.modules, {"machine": machine}):
             for archivo in (raiz / "wokwi" / "main.py", raiz / "sd" / "simulador.py"):
                 spec = importlib.util.spec_from_file_location("prueba_formas", archivo)
@@ -66,6 +67,42 @@ class PantallaTests(unittest.TestCase):
 
 
 class DialogoTests(unittest.TestCase):
+    def test_a_avanza_y_cierra_el_dialogo_en_la_ultima_pagina(self):
+        machine = types.ModuleType("machine")
+        for nombre in ("Pin", "I2C", "PWM", "RTC"):
+            setattr(machine, nombre, object)
+        archivo = Path(__file__).resolve().parents[1] / "wokwi" / "main.py"
+        with mock.patch.dict(sys.modules, {"machine": machine}):
+            spec = importlib.util.spec_from_file_location("prueba_cierre_dialogo", archivo)
+            modulo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(modulo)
+
+        simulador = modulo.Simulador.__new__(modulo.Simulador)
+        simulador.bixie = types.SimpleNamespace(
+            muerta=False, durmiendo=False, etapa=2, submenu=None,
+            juego=None, actualizar=mock.Mock(),
+            segundos_eclosion=mock.Mock(return_value=0), turno=mock.Mock(),
+        )
+        simulador.estado_pantalla = "normal"
+        simulador.error_inicio = simulador.editor = None
+        simulador.paginas = [["PRIMERA"], ["ULTIMA"]]
+        simulador.pagina = 0
+        simulador.vista_estado = None
+        simulador.apagar_tras_dialogo = False
+        simulador.ultima_actividad = 0
+        simulador.iniciar_tono = mock.Mock()
+        simulador.actualizar_pantalla = mock.Mock()
+
+        with mock.patch.object(modulo.time, "ticks_ms", return_value=1, create=True):
+            simulador.pulsar("a")
+            self.assertEqual(simulador.pagina, 1)
+            self.assertTrue(simulador.paginas)
+            simulador.pulsar("a")
+
+        self.assertEqual(simulador.paginas, [])
+        self.assertEqual(simulador.pagina, 0)
+        simulador.bixie.turno.assert_called_once_with("c")
+
     def test_cierre_automatico_en_ambas_versiones(self):
         raiz = Path(__file__).resolve().parents[1]
         machine = types.ModuleType("machine")
@@ -117,27 +154,105 @@ class ConsolaTests(unittest.TestCase):
             modulo = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(modulo)
 
-        entrada = list("A\nbC?" + "a" * 12)
+        entrada = list("A\nb\nC\n/estado\n")
         flujo = mock.Mock()
         flujo.read.side_effect = lambda _: entrada.pop(0)
         sondeo = mock.Mock()
         sondeo.poll.side_effect = lambda _: [(flujo, modulo.select.POLLIN)] if entrada else []
         simulador = modulo.Simulador.__new__(modulo.Simulador)
         simulador.consola = sondeo
+        simulador.buffer_consola = ""
         simulador.pulsar = mock.Mock()
+        simulador.bixie = types.SimpleNamespace(turno=mock.Mock(return_value="Estado de Bixie"))
+        simulador.paginas = []
+        simulador.pagina = 0
+        simulador.vista_estado = None
+        simulador.estado_pantalla = "normal"
+        simulador.apagar_tras_dialogo = False
+        simulador.ultima_actividad = 0
+        simulador.actualizar_pantalla = mock.Mock()
         with mock.patch.object(modulo.sys, "stdin", flujo), \
-                mock.patch.object(modulo.select, "POLLIN", 1, create=True):
+            mock.patch.object(modulo.select, "POLLIN", 1, create=True), \
+            mock.patch.object(modulo.time, "ticks_ms", return_value=123, create=True):
             simulador.leer_consola()
             self.assertEqual(flujo.read.call_count, modulo.MAX_TECLAS_POR_CICLO)
             self.assertEqual([llamada.args[0] for llamada in simulador.pulsar.call_args_list],
-                             ["a", "b", "c", "a", "a", "a"])
-            simulador.leer_consola()
+                     ["a", "b", "c"])
             simulador.leer_consola()
             self.assertEqual(entrada, [])
-            self.assertEqual(simulador.pulsar.call_count, 15)
+            simulador.bixie.turno.assert_called_once_with("/estado")
+            self.assertTrue(simulador.paginas)
+            self.assertEqual(simulador.ultima_actividad, 123)
             lecturas = flujo.read.call_count
             simulador.leer_consola()
             self.assertEqual(flujo.read.call_count, lecturas)
+
+
+class RelojTests(unittest.TestCase):
+    def test_partida_guardada_se_recupera_sin_configurar_hora(self):
+        machine = types.ModuleType("machine")
+        for nombre in ("Pin", "I2C", "PWM"):
+            setattr(machine, nombre, object)
+        machine.RTC = mock.Mock(return_value=mock.Mock())
+        memoria = types.SimpleNamespace(vida={"etapa": 0}, actividad=1_800_000_000)
+        with mock.patch.dict(sys.modules, {"machine": machine}), \
+                mock.patch.object(mascota, "Memoria", return_value=memoria):
+            archivo = Path(__file__).resolve().parents[1] / "wokwi" / "main.py"
+            spec = importlib.util.spec_from_file_location("prueba_inicio_guardado", archivo)
+            modulo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(modulo)
+
+        self.assertFalse(modulo.PRIMERA_PARTIDA)
+        bixie = types.SimpleNamespace(etapa=0, actualizar=mock.Mock())
+        with mock.patch.object(modulo.mascota, "iniciar", return_value=bixie) as iniciar:
+            recuperada = modulo.recuperar_bixie()
+        with mock.patch.object(modulo, "PRIMERA_PARTIDA", True), \
+                mock.patch.object(modulo.mascota, "iniciar") as no_iniciar:
+            self.assertIsNone(modulo.recuperar_bixie())
+            no_iniciar.assert_not_called()
+        self.assertIs(recuperada, bixie)
+        iniciar.assert_called_once_with(ruta="/bixie_memoria", carpeta_sd="")
+        bixie.actualizar.assert_called_once_with()
+
+    def test_ajustar_reloj_solo_cambia_el_desfase_visible(self):
+        memoria = mascota.Memoria(None)
+        memoria.ajustar_reloj(1_800_000_000, sistema=1_700_000_000)
+        self.assertEqual(memoria.desfase_reloj, 100_000_000)
+        self.assertEqual(memoria.actividad, 0)
+
+    def test_archivos_de_memoria_vacios_inician_partida_nueva_escribible(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as carpeta:
+            ruta = str(Path(carpeta) / "partida")
+            Path(ruta + ".a.json").touch()
+            Path(ruta + ".b.json").touch()
+            memoria = mascota.Memoria(ruta)
+            bixie = mascota.Mascota(memoria, ahora=1_800_000_000)
+            self.assertTrue(memoria.escribible)
+            self.assertIsNone(memoria.vida)
+            self.assertFalse(bixie.muerta)
+
+    def test_partida_nueva_no_se_guarda_hasta_eclosionar(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as carpeta:
+            ruta = str(Path(carpeta) / "partida")
+            ahora = 1_800_000_000
+            fecha_valida = (2027, 1, 1, 0, 0, 0, 0, 1)
+            with mock.patch.object(mascota.time, "time", return_value=ahora), \
+                    mock.patch.object(mascota.time, "gmtime", return_value=fecha_valida):
+                bixie = mascota.iniciar(ruta, hora_manual=ahora)
+                self.assertFalse(Path(ruta + ".a.json").exists())
+                self.assertFalse(Path(ruta + ".b.json").exists())
+                bixie.actualizar(ahora + mascota.SEGUNDOS_INCUBACION)
+                self.assertTrue(Path(ruta + ".a.json").exists())
+                self.assertEqual(bixie.memoria.vida["etapa"], 1)
+
+    def test_guardar_actualiza_la_marca_sin_hacerla_retroceder(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as carpeta:
+            memoria = mascota.Memoria(str(Path(carpeta) / "partida"))
+            memoria.actividad = 1_700_000_000
+            with mock.patch.object(mascota.time, "time", return_value=1_800_000_000), \
+                    mock.patch.object(mascota.time, "gmtime", return_value=(2027, 1, 1, 0, 0, 0, 0, 1)):
+                memoria.guardar()
+            self.assertEqual(memoria.actividad, 1_800_000_000)
 
 
 class PartidaTests(unittest.TestCase):

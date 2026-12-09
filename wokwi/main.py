@@ -9,8 +9,20 @@ import sprites
 
 # La fecha del RTC es solo la base del tiempo de la simulación. La hora que
 # ajustas con los botones se guarda por separado y no modifica el progreso.
-if time.gmtime()[0] < 2024:
-    RTC().datetime((2026, 1, 1, 3, 0, 0, 0, 0))
+memoria_reloj = mascota.Memoria("/" + mascota.ARCHIVO_MEMORIA)
+PRIMERA_PARTIDA = memoria_reloj.vida is None
+ahora_reloj = int(time.time())
+if time.gmtime(ahora_reloj)[0] < 2024:
+    if memoria_reloj.actividad:
+        fecha = time.localtime(memoria_reloj.actividad)
+        RTC().datetime((fecha[0], fecha[1], fecha[2], fecha[6],
+                        fecha[3], fecha[4], fecha[5], 0))
+    else:
+        RTC().datetime((2026, 1, 1, 3, 0, 0, 0, 0))
+elif memoria_reloj.actividad > ahora_reloj:
+    fecha = time.localtime(memoria_reloj.actividad)
+    RTC().datetime((fecha[0], fecha[1], fecha[2], fecha[6],
+                    fecha[3], fecha[4], fecha[5], 0))
 
 TONOS = {
     "comer": ((880, 125),),
@@ -36,6 +48,12 @@ def dias_mes(ano, mes):
         bisiesto = ano % 4 == 0 and (ano % 100 != 0 or ano % 400 == 0)
         return 29 if bisiesto else 28
     return 30 if mes in (4, 6, 9, 11) else 31
+
+
+def sincronizar_rtc(marca):
+    fecha = time.localtime(marca)
+    RTC().datetime((fecha[0], fecha[1], fecha[2], fecha[6],
+                    fecha[3], fecha[4], fecha[5], 0))
 
 
 class EditorReloj:
@@ -102,6 +120,14 @@ def paginas_de(texto):
             for i in range(0, len(lineas), oled.LINEAS_POR_PAGINA)]
 
 
+def recuperar_bixie():
+    if PRIMERA_PARTIDA:
+        return None
+    bixie = mascota.iniciar(ruta="/" + mascota.ARCHIVO_MEMORIA, carpeta_sd="")
+    bixie.actualizar()
+    return bixie
+
+
 class Simulador:
     def __init__(self):
         self.i2c = I2C(0, sda=Pin(0), scl=Pin(1), freq=400_000)
@@ -121,6 +147,7 @@ class Simulador:
         self.estados = {letra: [False, None] for letra, _ in self.botones}
         self.consola = select.poll()
         self.consola.register(sys.stdin, select.POLLIN)
+        self.buffer_consola = ""
         self.buzzer = PWM(Pin(15))
         self.buzzer.duty_u16(0)
         self.sonido = ()
@@ -129,7 +156,7 @@ class Simulador:
         self.inicio_nota = None
 
         self.bixie = None
-        self.editor = EditorReloj(time.localtime(), ("fecha", "hora"))
+        self.editor = EditorReloj(time.localtime(), ("fecha", "hora")) if PRIMERA_PARTIDA else None
         self.error_inicio = None
         self.paginas = []
         self.pagina = 0
@@ -145,6 +172,12 @@ class Simulador:
         self.aviso_disponible = None
         self.parpadeo_hasta = None
         self.ultimo_dibujo = time.ticks_ms()
+        if not PRIMERA_PARTIDA:
+            try:
+                self.bixie = recuperar_bixie()
+                self.etapa_vista = self.bixie.etapa
+            except (ValueError, OSError, OverflowError) as error:
+                self.error_inicio = str(error)
         self.actualizar_pantalla()
         print("Consola USB o botones: A subir/mover, B confirmar, C bajar/volver.")
 
@@ -221,6 +254,8 @@ class Simulador:
                                if self.bixie is not None else time.localtime()[5])
                     nuevo = self.editor.marca(segundo)
                     if self.bixie is None:
+                        if PRIMERA_PARTIDA:
+                            sincronizar_rtc(nuevo)
                         self.bixie = mascota.iniciar(ruta="/" + mascota.ARCHIVO_MEMORIA,
                                                      carpeta_sd="", hora_manual=nuevo)
                         self.bixie.actualizar()
@@ -257,9 +292,7 @@ class Simulador:
         submenu = self.bixie.submenu
         estaba_durmiendo = self.bixie.durmiendo
         if self.paginas:
-            if boton == "a":
-                self.pagina = (self.pagina + 1) % len(self.paginas)
-            elif boton == "b" and self.pagina + 1 < len(self.paginas):
+            if boton in ("a", "b") and self.pagina + 1 < len(self.paginas):
                 self.pagina += 1
             else:
                 self.cerrar_dialogo()
@@ -411,15 +444,40 @@ class Simulador:
         self.i2c.writeto(0x3c, self.transferencia)
         self.bits_previos = pantalla.bits
 
+    def procesar_comando_consola(self, texto):
+        texto = texto.strip()
+        if not texto:
+            return
+        if texto.lower() in ("a", "b", "c"):
+            self.pulsar(texto.lower())
+            return
+        if self.bixie is None:
+            print("Bixie todavía no está lista; termina primero el ajuste de fecha y hora.")
+            return
+        respuesta = self.bixie.turno(texto)
+        print("Bixie:", respuesta)
+        self.paginas = paginas_de(respuesta)
+        self.pagina = 0
+        self.vista_estado = None
+        self.estado_pantalla = "normal"
+        self.apagar_tras_dialogo = False
+        self.ultima_actividad = time.ticks_ms()
+        self.actualizar_pantalla()
+
     def leer_consola(self):
-        # La consulta no bloquea el dibujo, los avisos ni el buzzer.
+        # Leer por líneas permite enviar comandos sin bloquear la animación.
         for _ in range(MAX_TECLAS_POR_CICLO):
             eventos = self.consola.poll(0)
             if not eventos or not eventos[0][1] & select.POLLIN:
                 return
-            tecla = sys.stdin.read(1).lower()
-            if tecla in ("a", "b", "c"):
-                self.pulsar(tecla)
+            tecla = sys.stdin.read(1)
+            if tecla in ("\r", "\n"):
+                self.procesar_comando_consola(self.buffer_consola)
+                self.buffer_consola = ""
+            elif tecla in ("\b", "\x7f"):
+                self.buffer_consola = self.buffer_consola[:-1]
+            elif tecla >= " " and len(self.buffer_consola) < mascota.MAX_TEXTO:
+                self.buffer_consola += tecla
 
     def ciclo(self):
         ahora = time.ticks_ms()
@@ -468,7 +526,7 @@ class Simulador:
         self.fase = (self.fase + 1) % 210
 
 
-if __name__ == "__main__":
+if __name__ in ("__main__", "main"):
     simulador = Simulador()
     while True:
         simulador.ciclo()

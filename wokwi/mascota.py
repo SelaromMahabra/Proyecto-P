@@ -129,7 +129,10 @@ class Memoria:
     @staticmethod
     def leer(ruta):
         # Dos copias pequeñas, sin cargar un fichero arbitrariamente grande.
-        if os.stat(ruta)[6] > 64 * 1024:
+        tamano = os.stat(ruta)[6]
+        if tamano == 0:
+            raise OSError(2)
+        if tamano > 64 * 1024:
             raise ValueError("archivo de memoria demasiado grande")
         with abrir_utf8(ruta, "r") as archivo:
             datos = json.load(archivo)
@@ -240,6 +243,9 @@ class Memoria:
     def guardar(self, depurar=False):
         if not self.escribible:
             return
+        ahora = int(time.time())
+        if time.gmtime(ahora)[0] >= 2024:
+            self.actividad = max(self.actividad, ahora)
         anterior = self.activo
         indice = 0 if anterior != 0 else 1
         datos = {
@@ -765,9 +771,11 @@ def iniciar(ruta=None, carpeta_sd="", hora_manual=None):
     if hora_manual is not None:
         memoria.ajustar_reloj(hora_manual)
     ahora = int(time.time())
-    if not reloj_valido(ahora, memoria):
-        raise ValueError("Revisa la fecha y hora de Windows y vuelve a abrir Bixie.")
+    if time.gmtime(ahora)[0] < 2024:
+        raise ValueError("El reloj interno de la Pico no tiene una fecha válida.")
+    if ahora < memoria.actividad:
+        raise ValueError("El reloj interno de la Pico está antes de la última actividad guardada.")
     bixie = Mascota(memoria, carpeta_sd, ahora)
-    if memoria.vida is None or hora_manual is not None:
+    if hora_manual is not None and memoria.vida is not None:
         bixie.guardar()
     return bixie
